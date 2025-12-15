@@ -388,4 +388,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
   },
+  helperText: {
+    fontSize: 12,
+    marginTop: 6,
+    paddingHorizontal: 16,
+  },
 });
