@@ -11,7 +11,7 @@ from datetime import datetime
 import uuid
 
 # Backend URL from frontend/.env
-BASE_URL = "https://ui-to-app-1.preview.emergentagent.com/api"
+BASE_URL = "https://campus-connect-412.preview.emergentagent.com/api"
 
 class GCTUBackendTester:
     def __init__(self):

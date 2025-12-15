@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,22 +12,19 @@ import { MaterialIcons, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { academicAPI } from '../../utils/api';
 
 const { width } = Dimensions.get('window');
 
 export default function AcademicHubScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const [loading, setLoading] = useState(false);
-  const [assignments, setAssignments] = useState([]);
-  const [timetable, setTimetable] = useState([]);
+  const [activeTab, setActiveTab] = useState('overview');
 
   const quickActions = [
-    { id: '1', icon: 'upload', label: 'Upload', color: '#007AFF' },
-    { id: '2', icon: 'slideshow', label: 'Slides', color: '#9C40DE' },
-    { id: '3', icon: 'school', label: 'Portal', color: '#2ECC71' },
-    { id: '4', icon: 'group', label: 'Groups', color: '#E67E22' },
+    { id: '1', icon: 'cloud-upload', label: 'Upload', color: '#3b82f6' },
+    { id: '2', icon: 'slideshow', label: 'Slides', color: '#a855f7' },
+    { id: '3', icon: 'school', label: 'Portal', color: '#22c55e' },
+    { id: '4', icon: 'people', label: 'Groups', color: '#f97316' },
   ];
 
   const scheduleData = [
@@ -38,15 +34,26 @@ export default function AcademicHubScreen() {
       room: 'Room 14B • Main Block',
       time: '09:00 AM - 10:30 AM',
       isNow: true,
-      bgColor: '#1e3a5f',
+      bgGradient: ['#1e3a5f', '#2d4a6f'],
+      icon: 'laptop-mac',
     },
     {
       id: '2',
       title: 'Linear Algebra',
       room: 'Room 3A • Science',
-      time: '11:00 AM - 12:30',
+      time: '11:00 AM - 12:30 PM',
       isNow: false,
-      bgColor: '#2d4a3e',
+      bgGradient: ['#1e4a3d', '#2d5a4d'],
+      icon: 'functions',
+    },
+    {
+      id: '3',
+      title: 'Database Systems',
+      room: 'Lab 2 • IT Block',
+      time: '02:00 PM - 03:30 PM',
+      isNow: false,
+      bgGradient: ['#4a1e5f', '#5a2d6f'],
+      icon: 'storage',
     },
   ];
 
@@ -57,10 +64,9 @@ export default function AcademicHubScreen() {
       course: 'Interaction Design • CS-304',
       progress: 75,
       dueLabel: 'TODAY',
-      dueColor: '#E67E22',
+      dueColor: '#f97316',
       icon: 'brush',
-      iconColor: '#E67E22',
-      buttonLabel: 'Submit',
+      iconBg: '#f97316',
     },
     {
       id: '2',
@@ -68,10 +74,9 @@ export default function AcademicHubScreen() {
       course: 'DB Mgmt • CS-202',
       progress: 0,
       dueLabel: 'FRI, 24 OCT',
-      dueColor: '#666',
+      dueColor: '#64748b',
       icon: 'storage',
-      iconColor: '#007AFF',
-      buttonLabel: 'Start',
+      iconBg: '#3b82f6',
       notStarted: true,
     },
   ];
@@ -80,16 +85,16 @@ export default function AcademicHubScreen() {
     {
       id: '1',
       title: 'Review: Mobile Architectures',
-      description: 'Prepare for next class with these...',
+      description: 'Prepare for next class with these notes...',
       icon: 'download',
-      bgColor: '#1e3a5f',
+      bgGradient: ['#1e3a5f', '#2d4a6f'],
     },
     {
       id: '2',
       title: 'Library: New Arrivals',
       description: 'New AI textbooks available now.',
       icon: 'arrow-forward',
-      bgColor: '#2d4a3e',
+      bgGradient: ['#1e4a3d', '#2d5a4d'],
     },
   ];
 
@@ -100,31 +105,15 @@ export default function AcademicHubScreen() {
     return 'Good evening';
   };
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const assignmentsData = await academicAPI.getAssignments(user.id);
-      const timetableData = await academicAPI.getTimetable(user.id);
-      setAssignments(assignmentsData);
-      setTimetable(timetableData);
-    } catch (error) {
-      console.error('Error loading academic data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.background }]}>
+      <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={[styles.headerAvatar, { backgroundColor: colors.primary }]}>
-            <MaterialIcons name="person" size={20} color="#fff" />
+            <Text style={styles.avatarText}>
+              {user?.name?.charAt(0).toUpperCase() || 'A'}
+            </Text>
           </View>
           <Text style={[styles.headerTitle, { color: colors.text }]}>Academic Hub</Text>
         </View>
@@ -136,8 +125,8 @@ export default function AcademicHubScreen() {
             <MaterialIcons name="notifications-none" size={22} color={colors.text} />
             <View style={styles.notificationDot} />
           </TouchableOpacity>
-          <View style={styles.aiActiveBadge}>
-            <MaterialIcons name="auto-awesome" size={14} color="#007AFF" />
+          <View style={[styles.aiActiveBadge, { backgroundColor: 'rgba(59, 130, 246, 0.15)' }]}>
+            <MaterialIcons name="auto-awesome" size={14} color="#3b82f6" />
             <Text style={styles.aiActiveText}>AI Active</Text>
           </View>
         </View>
@@ -146,7 +135,7 @@ export default function AcademicHubScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Daily Insight Hero Section */}
         <LinearGradient
-          colors={['#1e3a8a', '#3b5998', '#1e3a8a']}
+          colors={['#1e40af', '#3b82f6', '#1e40af']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.dailyInsightSection}
@@ -155,7 +144,7 @@ export default function AcademicHubScreen() {
             <Text style={styles.insightBadgeText}>DAILY INSIGHT</Text>
           </View>
           <Text style={styles.greetingText}>
-            {getGreeting()}, {user?.name?.split(' ')[0] || 'Alex'}
+            {getGreeting()}, {user?.name?.split(' ')[0] || 'Student'}
           </Text>
           <Text style={styles.insightText}>
             You have <Text style={styles.highlightText}>2 assignments</Text> due tomorrow.
@@ -165,6 +154,10 @@ export default function AcademicHubScreen() {
             <Text style={styles.highlightText}>30 mins</Text> in{' '}
             <Text style={styles.highlightText}>Room 14B</Text>.
           </Text>
+          <View style={styles.insightDecoration}>
+            <MaterialIcons name="auto-awesome" size={24} color="rgba(255,255,255,0.3)" />
+            <MaterialIcons name="auto-awesome" size={16} color="rgba(255,255,255,0.2)" />
+          </View>
         </LinearGradient>
 
         {/* Quick Actions */}
@@ -176,7 +169,9 @@ export default function AcademicHubScreen() {
                 key={action.id}
                 style={[styles.quickActionCard, { backgroundColor: colors.card }]}
               >
-                <MaterialIcons name={action.icon} size={28} color={action.color} />
+                <View style={[styles.quickActionIconBg, { backgroundColor: action.color + '20' }]}>
+                  <MaterialIcons name={action.icon} size={28} color={action.color} />
+                </View>
                 <Text style={[styles.quickActionLabel, { color: colors.text }]}>
                   {action.label}
                 </Text>
@@ -190,14 +185,15 @@ export default function AcademicHubScreen() {
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Today's Schedule</Text>
             <TouchableOpacity>
-              <Text style={[styles.seeAllText, { color: '#007AFF' }]}>See All</Text>
+              <Text style={[styles.seeAllText, { color: colors.primary }]}>See All</Text>
             </TouchableOpacity>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scheduleScroll}>
             {scheduleData.map((schedule) => (
-              <View
+              <LinearGradient
                 key={schedule.id}
-                style={[styles.scheduleCard, { backgroundColor: schedule.bgColor }]}
+                colors={schedule.bgGradient}
+                style={styles.scheduleCard}
               >
                 {schedule.isNow && (
                   <View style={styles.nowBadge}>
@@ -205,12 +201,12 @@ export default function AcademicHubScreen() {
                   </View>
                 )}
                 <View style={styles.scheduleImagePlaceholder}>
-                  <MaterialIcons name="laptop" size={48} color="rgba(255,255,255,0.6)" />
+                  <MaterialIcons name={schedule.icon} size={48} color="rgba(255,255,255,0.6)" />
                 </View>
                 <Text style={styles.scheduleRoom}>{schedule.room}</Text>
                 <Text style={styles.scheduleTitle}>{schedule.title}</Text>
                 <Text style={styles.scheduleTime}>{schedule.time}</Text>
-              </View>
+              </LinearGradient>
             ))}
           </ScrollView>
         </View>
@@ -226,8 +222,8 @@ export default function AcademicHubScreen() {
           {assignmentsData.map((assignment) => (
             <View key={assignment.id} style={[styles.assignmentCard, { backgroundColor: colors.card }]}>
               <View style={styles.assignmentHeader}>
-                <View style={[styles.assignmentIconContainer, { backgroundColor: assignment.iconColor + '20' }]}>
-                  <MaterialIcons name={assignment.icon} size={28} color={assignment.iconColor} />
+                <View style={[styles.assignmentIconContainer, { backgroundColor: assignment.iconBg + '20' }]}>
+                  <MaterialIcons name={assignment.icon} size={28} color={assignment.iconBg} />
                 </View>
                 <View style={styles.assignmentInfo}>
                   <Text style={[styles.assignmentTitle, { color: colors.text }]}>
@@ -243,7 +239,7 @@ export default function AcademicHubScreen() {
                   ) : (
                     <>
                       <View style={styles.progressBarContainer}>
-                        <View style={[styles.progressBar, { width: `${assignment.progress}%` }]} />
+                        <View style={[styles.progressBar, { width: `${assignment.progress}%`, backgroundColor: colors.primary }]} />
                       </View>
                       <Text style={[styles.progressText, { color: colors.textSecondary }]}>
                         {assignment.progress}% Complete
@@ -253,13 +249,15 @@ export default function AcademicHubScreen() {
                 </View>
               </View>
               <View style={styles.assignmentFooter}>
-                <View style={[styles.dueLabelBadge, { backgroundColor: assignment.dueColor + '30' }]}>
+                <View style={[styles.dueLabelBadge, { backgroundColor: assignment.dueColor + '20' }]}>
                   <Text style={[styles.dueLabelText, { color: assignment.dueColor }]}>
                     {assignment.dueLabel}
                   </Text>
                 </View>
-                <TouchableOpacity style={styles.actionButton}>
-                  <Text style={styles.actionButtonText}>{assignment.buttonLabel}</Text>
+                <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.primary }]}>
+                  <Text style={styles.actionButtonText}>
+                    {assignment.notStarted ? 'Start' : 'Submit'}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -270,7 +268,7 @@ export default function AcademicHubScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.recommendedHeader}>
-              <MaterialIcons name="auto-awesome" size={20} color="#007AFF" />
+              <MaterialIcons name="auto-awesome" size={20} color={colors.primary} />
               <Text style={[styles.sectionTitle, { color: colors.text, marginLeft: 8 }]}>
                 Recommended For You
               </Text>
@@ -278,9 +276,12 @@ export default function AcademicHubScreen() {
           </View>
           {recommendations.map((rec) => (
             <View key={rec.id} style={[styles.recommendationCard, { backgroundColor: colors.card }]}>
-              <View style={[styles.recommendationImage, { backgroundColor: rec.bgColor }]}>
-                <MaterialIcons name="code" size={48} color="rgba(255,255,255,0.6)" />
-              </View>
+              <LinearGradient
+                colors={rec.bgGradient}
+                style={styles.recommendationImage}
+              >
+                <MaterialIcons name="code" size={32} color="rgba(255,255,255,0.7)" />
+              </LinearGradient>
               <View style={styles.recommendationContent}>
                 <Text style={[styles.recommendationTitle, { color: colors.text }]}>
                   {rec.title}
@@ -289,8 +290,8 @@ export default function AcademicHubScreen() {
                   {rec.description}
                 </Text>
               </View>
-              <TouchableOpacity style={styles.recommendationIcon}>
-                <MaterialIcons name={rec.icon} size={20} color={colors.textSecondary} />
+              <TouchableOpacity style={[styles.recommendationIcon, { backgroundColor: colors.background }]}>
+                <MaterialIcons name={rec.icon} size={18} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
           ))}
@@ -326,6 +327,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
+  avatarText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
@@ -333,7 +339,7 @@ const styles = StyleSheet.create({
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
   },
   headerIcon: {
     width: 36,
@@ -355,15 +361,14 @@ const styles = StyleSheet.create({
   aiActiveBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
+    gap: 4,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: 'rgba(0, 122, 255, 0.15)',
   },
   aiActiveText: {
-    color: '#007AFF',
-    fontSize: 12,
+    color: '#3b82f6',
+    fontSize: 11,
     fontWeight: '600',
   },
   dailyInsightSection: {
@@ -384,25 +389,32 @@ const styles = StyleSheet.create({
   },
   insightBadgeText: {
     color: '#fff',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 'bold',
     letterSpacing: 1,
   },
   greetingText: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: 'bold',
     color: '#fff',
     marginBottom: 12,
   },
   insightText: {
-    fontSize: 15,
-    color: '#fff',
-    marginBottom: 8,
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginBottom: 6,
     lineHeight: 22,
   },
   highlightText: {
-    color: '#60a5fa',
+    color: '#93c5fd',
     fontWeight: '600',
+  },
+  insightDecoration: {
+    position: 'absolute',
+    top: 20,
+    right: 20,
+    flexDirection: 'row',
+    gap: 8,
   },
   section: {
     paddingHorizontal: 16,
@@ -434,17 +446,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 12,
   },
+  quickActionIconBg: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
   quickActionLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '500',
-    marginTop: 8,
   },
   scheduleScroll: {
     marginHorizontal: -16,
     paddingHorizontal: 16,
   },
   scheduleCard: {
-    width: width * 0.7,
+    width: width * 0.65,
     borderRadius: 16,
     padding: 16,
     marginRight: 12,
@@ -452,21 +471,21 @@ const styles = StyleSheet.create({
   },
   nowBadge: {
     position: 'absolute',
-    top: 16,
-    right: 16,
-    backgroundColor: '#007AFF',
+    top: 12,
+    right: 12,
+    backgroundColor: '#3b82f6',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
   },
   nowBadgeText: {
     color: '#fff',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 'bold',
   },
   scheduleImagePlaceholder: {
     width: '100%',
-    height: 120,
+    height: 100,
     borderRadius: 12,
     backgroundColor: 'rgba(0, 0, 0, 0.2)',
     justifyContent: 'center',
@@ -474,22 +493,22 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   scheduleRoom: {
-    fontSize: 13,
+    fontSize: 12,
     color: 'rgba(255, 255, 255, 0.7)',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   scheduleTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
     color: '#fff',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   scheduleTime: {
-    fontSize: 14,
+    fontSize: 13,
     color: 'rgba(255, 255, 255, 0.8)',
   },
   dueBadge: {
-    backgroundColor: '#007AFF',
+    backgroundColor: '#3b82f6',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
@@ -525,25 +544,24 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   assignmentCourse: {
-    fontSize: 13,
+    fontSize: 12,
     marginBottom: 8,
   },
   progressBarContainer: {
     height: 6,
-    backgroundColor: 'rgba(0, 122, 255, 0.2)',
+    backgroundColor: 'rgba(59, 130, 246, 0.2)',
     borderRadius: 3,
     marginBottom: 6,
   },
   progressBar: {
     height: '100%',
-    backgroundColor: '#007AFF',
     borderRadius: 3,
   },
   progressText: {
-    fontSize: 12,
+    fontSize: 11,
   },
   notStartedText: {
-    fontSize: 13,
+    fontSize: 12,
   },
   assignmentFooter: {
     flexDirection: 'row',
@@ -556,11 +574,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   dueLabelText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 'bold',
   },
   actionButton: {
-    backgroundColor: '#007AFF',
     paddingHorizontal: 24,
     paddingVertical: 10,
     borderRadius: 12,
@@ -577,13 +594,13 @@ const styles = StyleSheet.create({
   recommendationCard: {
     flexDirection: 'row',
     borderRadius: 16,
-    padding: 16,
+    padding: 12,
     marginBottom: 12,
     alignItems: 'center',
   },
   recommendationImage: {
-    width: 60,
-    height: 60,
+    width: 56,
+    height: 56,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
@@ -593,12 +610,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   recommendationTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: 'bold',
     marginBottom: 4,
   },
   recommendationDescription: {
-    fontSize: 13,
+    fontSize: 12,
   },
   recommendationIcon: {
     width: 32,
@@ -606,6 +623,5 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
 });
