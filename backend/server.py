@@ -283,6 +283,122 @@ async def get_current_user(user_id: str):
         raise HTTPException(status_code=404, detail="User not found")
     return UserResponse(**user)
 
+@api_router.post("/auth/verify-email")
+async def verify_email(email: str, code: str):
+    user = await db.users.find_one({"email": email.lower().strip()})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("is_verified"):
+        return {"message": "Email already verified"}
+    
+    if not user.get("verification_code") or not user.get("verification_code_expires"):
+        raise HTTPException(status_code=400, detail="No verification code found. Please request a new one.")
+    
+    if datetime.utcnow() > user["verification_code_expires"]:
+        raise HTTPException(status_code=400, detail="Verification code expired. Please request a new one.")
+    
+    if user["verification_code"] != code:
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+    
+    await db.users.update_one(
+        {"email": email.lower().strip()},
+        {"$set": {
+            "is_verified": True,
+            "verification_code": None,
+            "verification_code_expires": None
+        }}
+    )
+    
+    return {"message": "Email verified successfully!"}
+
+@api_router.post("/auth/resend-verification")
+async def resend_verification(email: str):
+    user = await db.users.find_one({"email": email.lower().strip()})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("is_verified"):
+        return {"message": "Email already verified"}
+    
+    verification_code = generate_code(6)
+    verification_expires = datetime.utcnow() + timedelta(minutes=15)
+    
+    await db.users.update_one(
+        {"email": email.lower().strip()},
+        {"$set": {
+            "verification_code": verification_code,
+            "verification_code_expires": verification_expires
+        }}
+    )
+    
+    send_verification_email(email.lower().strip(), verification_code)
+    
+    return {"message": "Verification code sent successfully!"}
+
+@api_router.post("/auth/forgot-password")
+async def forgot_password(email: str):
+    email_lower = email.lower().strip()
+    
+    # Validate GCTU email domain
+    valid_domains = ['@live.gctu.edu.gh', '@gctu.edu.gh']
+    is_valid_email = any(email_lower.endswith(domain) for domain in valid_domains)
+    
+    if not is_valid_email:
+        raise HTTPException(
+            status_code=400,
+            detail="Please use your GCTU email address (@live.gctu.edu.gh or @gctu.edu.gh)"
+        )
+    
+    user = await db.users.find_one({"email": email_lower})
+    if not user:
+        # Don't reveal whether email exists for security
+        return {"message": "If this email is registered, you will receive a password reset code."}
+    
+    reset_code = generate_code(6)
+    reset_expires = datetime.utcnow() + timedelta(minutes=15)
+    
+    await db.users.update_one(
+        {"email": email_lower},
+        {"$set": {
+            "reset_code": reset_code,
+            "reset_code_expires": reset_expires
+        }}
+    )
+    
+    send_reset_email(email_lower, reset_code)
+    
+    return {"message": "If this email is registered, you will receive a password reset code."}
+
+@api_router.post("/auth/reset-password")
+async def reset_password(email: str, code: str, new_password: str):
+    user = await db.users.find_one({"email": email.lower().strip()})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if not user.get("reset_code") or not user.get("reset_code_expires"):
+        raise HTTPException(status_code=400, detail="No reset code found. Please request a new one.")
+    
+    if datetime.utcnow() > user["reset_code_expires"]:
+        raise HTTPException(status_code=400, detail="Reset code expired. Please request a new one.")
+    
+    if user["reset_code"] != code:
+        raise HTTPException(status_code=400, detail="Invalid reset code")
+    
+    if len(new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    
+    await db.users.update_one(
+        {"email": email.lower().strip()},
+        {"$set": {
+            "password_hash": pwd_context.hash(new_password),
+            "reset_code": None,
+            "reset_code_expires": None
+        }}
+    )
+    
+    return {"message": "Password reset successfully!"}
+
 # ============ User Routes ============
 
 @api_router.get("/users/{user_id}", response_model=UserResponse)
