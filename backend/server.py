@@ -242,12 +242,19 @@ async def register(user_data: UserRegister):
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     
+    # Generate verification code
+    verification_code = generate_code(6)
+    verification_expires = datetime.utcnow() + timedelta(minutes=15)
+    
     # Create user
     user = User(
         name=user_data.name,
         email=email_lower,
         password_hash=pwd_context.hash(user_data.password),
-        bio=user_data.bio
+        bio=user_data.bio,
+        is_verified=False,
+        verification_code=verification_code,
+        verification_code_expires=verification_expires
     )
     
     await db.users.insert_one(user.dict())
@@ -255,6 +262,9 @@ async def register(user_data: UserRegister):
     # Create default settings
     settings = Settings(user_id=user.id)
     await db.settings.insert_one(settings.dict())
+    
+    # Send verification email
+    send_verification_email(email_lower, verification_code)
     
     return UserResponse(**user.dict())
 
