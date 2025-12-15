@@ -120,7 +120,7 @@ export default function LoginScreen() {
             </View>
           </View>
         </ScrollView>
-      </LinearGradient>
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -131,6 +131,7 @@ const styles = StyleSheet.create({
   },
   gradient: {
     flex: 1,
+    backgroundColor: '#0a1628',
   },
   scrollContent: {
     flexGrow: 1,
