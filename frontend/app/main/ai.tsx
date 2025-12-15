@@ -9,305 +9,332 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, Ionicons } from '@expo/vector-icons';
+import Svg, { Path, Circle, G } from 'react-native-svg';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { aiAPI, postsAPI } from '../../utils/api';
+import { aiAPI, usersAPI } from '../../utils/api';
 
-export default function AIScreen() {
+const { width } = Dimensions.get('window');
+
+export default function AIHubScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('recommendations');
-  const [recommendations, setRecommendations] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [connections, setConnections] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState('');
-  const [asking, setAsking] = useState(false);
+  const [askQuery, setAskQuery] = useState('');
+
+  const trendingTopics = [
+    { tag: '#SRC_Elections', count: '1.2k' },
+    { tag: '#ExamsWeek', count: '856' },
+    { tag: '#TechExpo', count: '543' },
+    { tag: '#LibraryHours', count: '320' },
+  ];
 
   useEffect(() => {
-    loadData();
-  }, [activeTab]);
+    loadConnections();
+  }, []);
 
-  const loadData = async () => {
+  const loadConnections = async () => {
     try {
       setLoading(true);
-      if (activeTab === 'recommendations') {
-        const data = await aiAPI.getRecommendations(user.id);
-        setRecommendations(data);
-      } else if (activeTab === 'connections') {
-        const data = await aiAPI.getConnections(user.id);
-        setConnections(data);
-      }
+      const data = await aiAPI.getConnections(user.id);
+      setConnections(data.slice(0, 2)); // Get first 2 connections
     } catch (error) {
-      console.error('Error loading data:', error);
+      console.error('Error loading connections:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAskQuestion = async () => {
-    if (!question.trim()) {
-      Alert.alert('Error', 'Please enter a question');
-      return;
-    }
-
-    try {
-      setAsking(true);
-      const response = await aiAPI.academicHelp(question, 'General');
-      setAnswer(response.answer);
-    } catch (error) {
-      console.error('Error asking question:', error);
-      Alert.alert('Error', 'Failed to get answer');
-    } finally {
-      setAsking(false);
-    }
-  };
-
-  const handleLikePost = async (postId: string) => {
-    try {
-      await postsAPI.likePost(postId, user.id);
-      // Update local state
-      setRecommendations(recommendations.map(post => {
-        if (post.id === postId) {
-          const likes = post.likes || [];
-          const liked = likes.includes(user.id);
-          return {
-            ...post,
-            likes: liked
-              ? likes.filter(id => id !== user.id)
-              : [...likes, user.id],
-          };
-        }
-        return post;
-      }));
-    } catch (error) {
-      console.error('Error liking post:', error);
-    }
-  };
-
-  const renderRecommendations = () => {
-    return recommendations.map(post => {
-      const liked = post.likes?.includes(user.id);
-      const likesCount = post.likes?.length || 0;
-
-      return (
-        <View key={post.id} style={[styles.postCard, { backgroundColor: colors.card }]}>
-          <View style={styles.postHeader}>
-            <View style={styles.userInfo}>
-              {post.user_avatar ? (
-                <Image source={{ uri: post.user_avatar }} style={styles.avatar} />
-              ) : (
-                <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-                  <Text style={styles.avatarText}>
-                    {post.user_name?.charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-              )}
-              <Text style={[styles.userName, { color: colors.text }]}>{post.user_name}</Text>
-            </View>
-            <MaterialIcons name="auto-awesome" size={20} color={colors.accent} />
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View style={[styles.header, { backgroundColor: colors.background }]}>
+        <View style={styles.headerLeft}>
+          <View style={styles.headerAvatarContainer}>
+            {user?.avatar_base64 ? (
+              <Image source={{ uri: user.avatar_base64 }} style={styles.headerAvatar} />
+            ) : (
+              <View style={[styles.headerAvatar, { backgroundColor: colors.primary }]}>
+                <MaterialIcons name="person" size={20} color="#fff" />
+              </View>
+            )}
+            <View style={styles.onlineIndicator} />
           </View>
-
-          <Text style={[styles.postContent, { color: colors.text }]}>{post.content}</Text>
-
-          <View style={styles.postActions}>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => handleLikePost(post.id)}
-            >
-              <MaterialIcons
-                name={liked ? 'favorite' : 'favorite-border'}
-                size={22}
-                color={liked ? '#ef4444' : colors.textSecondary}
-              />
-              <Text style={[styles.actionText, { color: colors.textSecondary }]}>
-                {likesCount}
-              </Text>
-            </TouchableOpacity>
+          <View>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>Discovery Hub</Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>GCTU Campus</Text>
           </View>
         </View>
-      );
-    });
-  };
+        <TouchableOpacity style={styles.notificationButton}>
+          <MaterialIcons name="notifications-none" size={24} color={colors.text} />
+          <View style={styles.notificationDot} />
+        </TouchableOpacity>
+      </View>
 
-  const renderConnections = () => {
-    return connections.map(connection => (
-      <View key={connection.id} style={[styles.connectionCard, { backgroundColor: colors.card }]}>
-        <View style={styles.connectionInfo}>
-          {connection.avatar_base64 ? (
-            <Image source={{ uri: connection.avatar_base64 }} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-              <Text style={styles.avatarText}>
-                {connection.name?.charAt(0).toUpperCase()}
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* AI Greeting Section */}
+        <View style={styles.greetingSection}>
+          <Text style={[styles.greetingHello, { color: colors.text }]}>Hello, Student.</Text>
+          <Text style={styles.greetingPrompt}>
+            <Text style={styles.greetingPromptBlue}>How can I help you{'\n'}</Text>
+            <Text style={[styles.greetingPromptWhite, { color: colors.text }]}>navigate GCTU today?</Text>
+          </Text>
+        </View>
+
+        {/* GCTU AI Search Bar */}
+        <View style={[styles.aiSearchContainer, { backgroundColor: colors.card }]}>
+          <View style={styles.aiSearchBar}>
+            <View style={styles.aiLogo}>
+              <Svg width={32} height={32} viewBox="0 0 40 40">
+                <Path d="M20 10 L30 20 L20 30 L10 20 Z" fill="#007AFF" />
+                <Path d="M15 18 Q20 12 25 18" stroke="#4ade80" strokeWidth="2" fill="none" />
+              </Svg>
+            </View>
+            <TextInput
+              style={[styles.aiSearchInput, { color: colors.text }]}
+              placeholder="Ask GCTU AI anyth..."
+              placeholderTextColor={colors.textSecondary}
+              value={askQuery}
+              onChangeText={setAskQuery}
+            />
+            <TouchableOpacity style={styles.micButton}>
+              <MaterialIcons name="mic" size={20} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.aiSearchFooter}>
+            <View style={styles.secureLabel}>
+              <MaterialIcons name="lock" size={12} color={colors.textSecondary} />
+              <Text style={[styles.secureLabelText, { color: colors.textSecondary }]}>
+                Private & Secure
               </Text>
             </View>
-          )}
-          <View style={styles.connectionDetails}>
-            <Text style={[styles.connectionName, { color: colors.text }]}>{connection.name}</Text>
-            <Text style={[styles.connectionEmail, { color: colors.textSecondary }]}>
-              {connection.email}
+            <Text style={[styles.poweredByText, { color: '#60a5fa' }]}>
+              Powered by GCTU Brain
             </Text>
           </View>
         </View>
-        <TouchableOpacity
-          style={[styles.connectButton, { backgroundColor: colors.primary }]}
-        >
-          <Text style={styles.connectButtonText}>Connect</Text>
-        </TouchableOpacity>
-      </View>
-    ));
-  };
 
-  return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>AI Hub</Text>
-        <MaterialIcons name="auto-awesome" size={24} color={colors.accent} />
-      </View>
-
-      <View style={[styles.tabs, { backgroundColor: colors.card }]}>
-        <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === 'recommendations' && {
-              borderBottomColor: colors.primary,
-              borderBottomWidth: 3,
-            },
-          ]}
-          onPress={() => setActiveTab('recommendations')}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              {
-                color:
-                  activeTab === 'recommendations' ? colors.primary : colors.textSecondary,
-              },
-            ]}
-          >
-            For You
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === 'connections' && {
-              borderBottomColor: colors.primary,
-              borderBottomWidth: 3,
-            },
-          ]}
-          onPress={() => setActiveTab('connections')}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: activeTab === 'connections' ? colors.primary : colors.textSecondary },
-            ]}
-          >
-            Connections
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === 'ask' && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
-          ]}
-          onPress={() => setActiveTab('ask')}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: activeTab === 'ask' ? colors.primary : colors.textSecondary },
-            ]}
-          >
-            Ask AI
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading && activeTab !== 'ask' ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+        {/* Quick Action Buttons */}
+        <View style={styles.quickActionsRow}>
+          <TouchableOpacity style={[styles.quickActionButton, { backgroundColor: colors.card }]}>
+            <MaterialIcons name="school" size={24} color="#007AFF" />
+            <Text style={[styles.quickActionText, { color: colors.text }]}>Find Class</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.quickActionButton, { backgroundColor: colors.card }]}>
+            <MaterialIcons name="event" size={24} color="#007AFF" />
+            <Text style={[styles.quickActionText, { color: colors.text }]}>Exam Schedule</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.quickActionButton, { backgroundColor: colors.card }]}>
+            <MaterialIcons name="directions-bus" size={24} color="#007AFF" />
+            <Text style={[styles.quickActionText, { color: colors.text }]}>Bus</Text>
+          </TouchableOpacity>
         </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.content}>
-          {activeTab === 'recommendations' && (
-            recommendations.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <MaterialIcons name="auto-awesome" size={64} color={colors.textSecondary} />
-                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                  No recommendations yet
-                </Text>
-              </View>
-            ) : (
-              renderRecommendations()
-            )
-          )}
 
-          {activeTab === 'connections' && (
-            connections.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <MaterialIcons name="people" size={64} color={colors.textSecondary} />
-                <Text style={[styles.emptyText, { color: colors.textSecondary}]}>
-                  No connection suggestions yet
-                </Text>
-              </View>
-            ) : (
-              renderConnections()
-            )
-          )}
-
-          {activeTab === 'ask' && (
-            <View style={[styles.askSection, { backgroundColor: colors.card }]}>
-              <Text style={[styles.askTitle, { color: colors.text }]}>
-                Ask AI Anything
-              </Text>
-              <Text style={[styles.askSubtitle, { color: colors.textSecondary }]}>
-                Get instant help with your studies
-              </Text>
-
-              <TextInput
-                style={[styles.questionInput, { color: colors.text, borderColor: colors.border }]}
-                placeholder="Ask a question..."
-                placeholderTextColor={colors.textSecondary}
-                value={question}
-                onChangeText={setQuestion}
-                multiline
-                numberOfLines={4}
-              />
-
-              <TouchableOpacity
-                style={[styles.askButton, { backgroundColor: colors.primary }]}
-                onPress={handleAskQuestion}
-                disabled={asking}
-              >
-                {asking ? (
-                  <ActivityIndicator size="small" color="#fff" />
-                ) : (
-                  <>
-                    <MaterialIcons name="send" size={20} color="#fff" />
-                    <Text style={styles.askButtonText}>Ask AI</Text>
-                  </>
-                )}
-              </TouchableOpacity>
-
-              {answer && (
-                <View style={[styles.answerCard, { backgroundColor: colors.background }]}>
-                  <View style={styles.answerHeader}>
-                    <MaterialIcons name="auto-awesome" size={20} color={colors.accent} />
-                    <Text style={[styles.answerTitle, { color: colors.text }]}>AI Answer</Text>
+        {/* AI Connections */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>AI Connections</Text>
+            <TouchableOpacity>
+              <Text style={[styles.viewAllText, { color: '#007AFF' }]}>View All</Text>
+            </TouchableOpacity>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.connectionsScroll}>
+            {connections.length > 0 ? (
+              connections.map((connection, index) => (
+                <View key={index} style={[styles.connectionCard, { backgroundColor: colors.card }]}>
+                  <View style={[styles.connectionAvatar, { backgroundColor: colors.primary }]}>
+                    <MaterialIcons name="person" size={32} color="#fff" />
                   </View>
-                  <Text style={[styles.answerText, { color: colors.text }]}>{answer}</Text>
+                  <Text style={[styles.connectionName, { color: colors.text }]}>{connection.name}</Text>
+                  <Text style={[styles.connectionDetails, { color: colors.textSecondary }]}>
+                    Comp. Sci • Year 3
+                  </Text>
+                  <View style={styles.connectionScore}>
+                    <MaterialIcons name="auto-awesome" size={12} color="#007AFF" />
+                    <Text style={[styles.connectionScoreText, { color: '#007AFF' }]}>
+                      {95 + index}%
+                    </Text>
+                  </View>
+                  <TouchableOpacity style={styles.connectButton}>
+                    <MaterialIcons name="add" size={16} color="#fff" />
+                    <Text style={styles.connectButtonText}>Connect</Text>
+                  </TouchableOpacity>
                 </View>
-              )}
+              ))
+            ) : (
+              <>
+                <View style={[styles.connectionCard, { backgroundColor: colors.card }]}>
+                  <View style={[styles.connectionAvatar, { backgroundColor: colors.primary }]}>
+                    <MaterialIcons name="person" size={32} color="#fff" />
+                  </View>
+                  <Text style={[styles.connectionName, { color: colors.text }]}>Sarah K.</Text>
+                  <Text style={[styles.connectionDetails, { color: colors.textSecondary }]}>
+                    Comp. Sci • Year 3
+                  </Text>
+                  <View style={styles.connectionScore}>
+                    <MaterialIcons name="auto-awesome" size={12} color="#007AFF" />
+                    <Text style={[styles.connectionScoreText, { color: '#007AFF' }]}>98%</Text>
+                  </View>
+                  <TouchableOpacity style={styles.connectButton}>
+                    <MaterialIcons name="add" size={16} color="#fff" />
+                    <Text style={styles.connectButtonText}>Connect</Text>
+                  </TouchableOpacity>
+                </View>
+                <View style={[styles.connectionCard, { backgroundColor: colors.card }]}>
+                  <View style={[styles.connectionAvatar, { backgroundColor: colors.primary }]}>
+                    <MaterialIcons name="person" size={32} color="#fff" />
+                  </View>
+                  <Text style={[styles.connectionName, { color: colors.text }]}>David O.</Text>
+                  <Text style={[styles.connectionDetails, { color: colors.textSecondary }]}>
+                    Engineering • Year 2
+                  </Text>
+                  <View style={styles.connectionScore}>
+                    <MaterialIcons name="auto-awesome" size={12} color="#007AFF" />
+                    <Text style={[styles.connectionScoreText, { color: '#007AFF' }]}>94%</Text>
+                  </View>
+                  <TouchableOpacity style={styles.connectButton}>
+                    <MaterialIcons name="add" size={16} color="#fff" />
+                    <Text style={styles.connectButtonText}>Connect</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+          </ScrollView>
+        </View>
+
+        {/* Your Weekly Insights */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Your Weekly Insights</Text>
+          <View style={styles.insightsGrid}>
+            <View style={[styles.insightCard, { backgroundColor: colors.card }]}>
+              <MaterialIcons name="timer" size={32} color="#007AFF" />
+              <Text style={[styles.insightLabel, { color: colors.textSecondary }]}>Study Focus</Text>
+              <Text style={[styles.insightValue, { color: '#60a5fa' }]}>Programming</Text>
+              <View style={styles.trendIndicator}>
+                <MaterialIcons name="trending-up" size={14} color="#4ade80" />
+                <Text style={styles.trendText}>+12% vs last week</Text>
+              </View>
             </View>
-          )}
-        </ScrollView>
-      )}
+            <View style={[styles.insightCard, { backgroundColor: colors.card }]}>
+              <MaterialIcons name="event-available" size={32} color="#007AFF" />
+              <Text style={[styles.insightLabel, { color: colors.textSecondary }]}>Upcoming</Text>
+              <Text style={[styles.insightValue, { color: colors.text }]}>3 Events</Text>
+              <Text style={[styles.nextEventText, { color: colors.text }]}>
+                Next: Tech Talk @ 2PM
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Campus Pulse */}
+        <View style={styles.section}>
+          <View style={styles.campusPulseHeader}>
+            <MaterialIcons name="hub" size={20} color="#007AFF" />
+            <Text style={[styles.sectionTitle, { color: colors.text, marginLeft: 8 }]}>
+              Campus Pulse
+            </Text>
+          </View>
+          <Text style={[styles.campusPulseSubtitle, { color: colors.textSecondary }]}>
+            Trending topics analyzed by GCTU AI
+          </Text>
+          <View style={styles.trendingTags}>
+            {trendingTopics.map((topic, index) => (
+              <View key={index} style={[styles.trendingTag, { backgroundColor: colors.card }]}>
+                <Text style={[styles.trendingTagText, { color: colors.text }]}>
+                  {topic.tag}
+                </Text>
+                <Text style={[styles.trendingTagCount, { color: '#60a5fa' }]}>
+                  {topic.count}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Recommended For You */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Recommended For You</Text>
+          <View style={styles.categoryLabel}>
+            <MaterialIcons name="discord" size={16} color="#007AFF" />
+            <Text style={[styles.categoryLabelText, { color: colors.text }]}>
+              Because you like <Text style={styles.boldText}>Hackathons</Text>
+            </Text>
+          </View>
+          <View style={[styles.eventCard, { backgroundColor: colors.card }]}>
+            <View style={styles.eventImageContainer}>
+              <View style={styles.eventImagePlaceholder}>
+                <MaterialIcons name="code" size={48} color="#007AFF" />
+              </View>
+            </View>
+            <Text style={[styles.eventTitle, { color: colors.text }]}>
+              GCTU Annual CodeFest 2024
+            </Text>
+            <Text style={[styles.eventDescription, { color: colors.text }]}>
+              Registration is now open for the biggest coding event on campus. Join over 500...
+            </Text>
+            <View style={styles.eventFooter}>
+              <View style={styles.eventDetails}>
+                <MaterialIcons name="event" size={16} color="#007AFF" />
+                <Text style={[styles.eventDetailsText, { color: colors.text }]}>
+                  Oct 15 • Great Hall
+                </Text>
+              </View>
+              <TouchableOpacity>
+                <Text style={[styles.registerLink, { color: '#007AFF' }]}>Register Now</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {/* Trending in Engineering */}
+        <View style={styles.section}>
+          <View style={styles.trendingHeader}>
+            <MaterialIcons name="smart-toy" size={20} color="#007AFF" />
+            <Text style={[styles.sectionTitle, { color: colors.text, marginLeft: 8 }]}>
+              Trending in Engineering
+            </Text>
+          </View>
+          <View style={[styles.trendingCard, { backgroundColor: colors.card }]}>
+            <View style={styles.trendingContent}>
+              <Text style={[styles.trendingTitle, { color: colors.text }]}>
+                New Robotics Lab Equipment Arrived
+              </Text>
+              <Text style={[styles.trendingDescription, { color: colors.text }]}>
+                The department has just received state-of-the-art robotic arms for the...
+              </Text>
+              <View style={styles.trendingActions}>
+                <View style={styles.trendingActionItem}>
+                  <MaterialIcons name="thumb-up" size={18} color={colors.textSecondary} />
+                  <Text style={[styles.trendingActionText, { color: colors.textSecondary }]}>
+                    42
+                  </Text>
+                </View>
+                <View style={styles.trendingActionItem}>
+                  <Ionicons name="chatbubble-outline" size={16} color={colors.textSecondary} />
+                  <Text style={[styles.trendingActionText, { color: colors.textSecondary }]}>
+                    8
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.trendingActionItem}>
+                  <Ionicons name="share-social-outline" size={18} color={colors.textSecondary} />
+                </TouchableOpacity>
+              </View>
+            </View>
+            <View style={styles.trendingImageContainer}>
+              <View style={styles.trendingImagePlaceholder}>
+                <MaterialIcons name="precision-manufacturing" size={40} color="#007AFF" />
+              </View>
+            </View>
+          </View>
+        </View>
+
+        <View style={{ height: 100 }} />
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -322,191 +349,370 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
   },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  tabs: {
-    flexDirection: 'row',
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  content: {
-    padding: 16,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  postCard: {
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  postHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  userInfo: {
+  headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
   },
-  avatar: {
+  headerAvatarContainer: {
+    position: 'relative',
+  },
+  headerAvatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    marginRight: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarText: {
-    color: '#fff',
+  onlineIndicator: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#4ade80',
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    borderWidth: 2,
+    borderColor: '#0a1628',
+  },
+  headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
   },
-  userName: {
-    fontSize: 16,
+  headerSubtitle: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+  notificationButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  notificationDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#ef4444',
+    position: 'absolute',
+    top: 8,
+    right: 8,
+  },
+  greetingSection: {
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+  },
+  greetingHello: {
+    fontSize: 22,
+    fontWeight: '400',
+    marginBottom: 8,
+  },
+  greetingPrompt: {
+    fontSize: 28,
     fontWeight: 'bold',
+    lineHeight: 36,
   },
-  postContent: {
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 12,
+  greetingPromptBlue: {
+    color: '#60a5fa',
   },
-  postActions: {
-    flexDirection: 'row',
-    gap: 24,
+  greetingPromptWhite: {
+    color: '#fff',
   },
-  actionButton: {
+  aiSearchContainer: {
+    marginHorizontal: 16,
+    marginBottom: 24,
+    borderRadius: 16,
+    padding: 16,
+  },
+  aiSearchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 48,
+    marginBottom: 12,
   },
-  actionText: {
-    fontSize: 14,
+  aiLogo: {
+    width: 32,
+    height: 32,
+    marginRight: 12,
   },
-  connectionCard: {
+  aiSearchInput: {
+    flex: 1,
+    fontSize: 15,
+  },
+  micButton: {
+    width: 32,
+    height: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  aiSearchFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
-    marginBottom: 12,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
   },
-  connectionInfo: {
+  secureLabel: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    gap: 4,
   },
-  connectionDetails: {
+  secureLabelText: {
+    fontSize: 11,
+  },
+  poweredByText: {
+    fontSize: 11,
+  },
+  quickActionsRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 12,
+    marginBottom: 24,
+  },
+  quickActionButton: {
     flex: 1,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    gap: 8,
+  },
+  quickActionText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  section: {
+    paddingHorizontal: 16,
+    marginBottom: 24,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  viewAllText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  connectionsScroll: {
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+  },
+  connectionCard: {
+    width: width * 0.42,
+    borderRadius: 16,
+    padding: 16,
+    marginRight: 12,
+    alignItems: 'center',
+  },
+  connectionAvatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
   },
   connectionName: {
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 4,
   },
-  connectionEmail: {
-    fontSize: 14,
+  connectionDetails: {
+    fontSize: 12,
+    marginBottom: 8,
+  },
+  connectionScore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 12,
+  },
+  connectionScoreText: {
+    fontSize: 13,
+    fontWeight: 'bold',
   },
   connectButton: {
+    backgroundColor: '#007AFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 20,
   },
   connectButtonText: {
     color: '#fff',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: 'bold',
   },
-  askSection: {
-    borderRadius: 12,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+  insightsGrid: {
+    flexDirection: 'row',
+    gap: 12,
   },
-  askTitle: {
-    fontSize: 24,
+  insightCard: {
+    flex: 1,
+    borderRadius: 16,
+    padding: 16,
+  },
+  insightLabel: {
+    fontSize: 12,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  insightValue: {
+    fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 8,
   },
-  askSubtitle: {
-    fontSize: 16,
-    marginBottom: 24,
-  },
-  questionInput: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    minHeight: 120,
-    textAlignVertical: 'top',
-    marginBottom: 16,
-  },
-  askButton: {
+  trendIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 4,
+  },
+  trendText: {
+    fontSize: 12,
+    color: '#4ade80',
+    fontWeight: '600',
+  },
+  nextEventText: {
+    fontSize: 13,
+  },
+  campusPulseHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  campusPulseSubtitle: {
+    fontSize: 13,
+    marginBottom: 16,
+  },
+  trendingTags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  trendingTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-    paddingVertical: 16,
-    borderRadius: 12,
-    marginBottom: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
   },
-  askButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+  trendingTagText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
-  answerCard: {
-    borderRadius: 12,
-    padding: 16,
+  trendingTagCount: {
+    fontSize: 13,
   },
-  answerHeader: {
+  categoryLabel: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginBottom: 12,
   },
-  answerTitle: {
-    fontSize: 16,
+  categoryLabelText: {
+    fontSize: 14,
+  },
+  boldText: {
     fontWeight: 'bold',
   },
-  answerText: {
-    fontSize: 15,
-    lineHeight: 22,
+  eventCard: {
+    borderRadius: 16,
+    padding: 16,
   },
-  emptyContainer: {
+  eventImageContainer: {
+    marginBottom: 12,
+  },
+  eventImagePlaceholder: {
+    width: '100%',
+    height: 160,
+    backgroundColor: 'rgba(0, 122, 255, 0.1)',
+    borderRadius: 12,
+    justifyContent: 'center',
     alignItems: 'center',
-    padding: 48,
   },
-  emptyText: {
+  eventTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  eventDescription: {
+    fontSize: 14,
+    marginBottom: 12,
+    lineHeight: 20,
+  },
+  eventFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  eventDetails: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  eventDetailsText: {
+    fontSize: 13,
+  },
+  registerLink: {
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  trendingHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  trendingCard: {
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+  },
+  trendingContent: {
+    flex: 1,
+    marginRight: 12,
+  },
+  trendingTitle: {
     fontSize: 16,
-    marginTop: 16,
-    textAlign: 'center',
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  trendingDescription: {
+    fontSize: 14,
+    marginBottom: 12,
+    lineHeight: 20,
+  },
+  trendingActions: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  trendingActionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  trendingActionText: {
+    fontSize: 13,
+  },
+  trendingImageContainer: {
+    width: 80,
+  },
+  trendingImagePlaceholder: {
+    width: 80,
+    height: 80,
+    backgroundColor: 'rgba(0, 122, 255, 0.1)',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
