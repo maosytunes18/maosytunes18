@@ -1,39 +1,64 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons, Ionicons } from '@expo/vector-icons';
-import Svg, { Path, Circle, Line } from 'react-native-svg';
+import Svg, { Path, Circle, Line, Ellipse, G } from 'react-native-svg';
 
 const { width, height } = Dimensions.get('window');
 
-// 3D Wireframe Pyramid Component
-const WireframePyramid = () => {
+// Neural Network Visualization Component
+const NeuralNetwork = () => {
   return (
-    <Svg width={width * 0.85} height={height * 0.35} viewBox="0 0 400 300">
-      {/* Pyramid base */}
-      <Line x1="50" y1="250" x2="350" y2="250" stroke="#00d4ff" strokeWidth="2" opacity="0.6" />
-      <Line x1="350" y1="250" x2="200" y2="80" stroke="#00d4ff" strokeWidth="2" opacity="0.6" />
-      <Line x1="200" y1="80" x2="50" y2="250" stroke="#00d4ff" strokeWidth="2" opacity="0.6" />
+    <Svg width={width * 0.9} height={height * 0.25} viewBox="0 0 400 200">
+      {/* Central glow */}
+      <Circle cx="200" cy="100" r="30" fill="#00d4ff" opacity="0.6" />
+      <Circle cx="200" cy="100" r="20" fill="#00f4ff" opacity="0.8" />
+      <Circle cx="200" cy="100" r="10" fill="#fff" opacity="1" />
       
-      {/* Grid lines horizontal */}
-      <Line x1="80" y1="220" x2="320" y2="220" stroke="#00d4ff" strokeWidth="1" opacity="0.4" />
-      <Line x1="110" y1="190" x2="290" y2="190" stroke="#00d4ff" strokeWidth="1" opacity="0.4" />
-      <Line x1="140" y1="160" x2="260" y2="160" stroke="#00d4ff" strokeWidth="1" opacity="0.4" />
-      <Line x1="170" y1="130" x2="230" y2="130" stroke="#00d4ff" strokeWidth="1" opacity="0.4" />
+      {/* Organic neural connections - creating a flower/neural pattern */}
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((angle, index) => {
+        const rad = (angle * Math.PI) / 180;
+        const x1 = 200 + Math.cos(rad) * 40;
+        const y1 = 100 + Math.sin(rad) * 40;
+        const x2 = 200 + Math.cos(rad) * 120;
+        const y2 = 100 + Math.sin(rad) * 80;
+        
+        return (
+          <G key={index}>
+            <Path
+              d={`M ${x1} ${y1} Q ${200 + Math.cos(rad) * 80} ${100 + Math.sin(rad) * 60} ${x2} ${y2}`}
+              stroke="#00d4ff"
+              strokeWidth="2"
+              fill="none"
+              opacity="0.5"
+            />
+            <Circle cx={x2} cy={y2} r="3" fill="#00d4ff" opacity="0.7" />
+          </G>
+        );
+      })}
       
-      {/* Vertical lines */}
-      <Line x1="200" y1="80" x2="200" y2="250" stroke="#00d4ff" strokeWidth="1" opacity="0.3" />
-      <Line x1="150" y1="115" x2="150" y2="235" stroke="#00d4ff" strokeWidth="1" opacity="0.3" />
-      <Line x1="250" y1="115" x2="250" y2="235" stroke="#00d4ff" strokeWidth="1" opacity="0.3" />
-      
-      {/* Connection nodes */}
-      <Circle cx="200" cy="80" r="4" fill="#00d4ff" opacity="0.8" />
-      <Circle cx="50" cy="250" r="4" fill="#00d4ff" opacity="0.8" />
-      <Circle cx="350" cy="250" r="4" fill="#00d4ff" opacity="0.8" />
-      <Circle cx="200" cy="250" r="3" fill="#00d4ff" opacity="0.6" />
-      <Circle cx="150" cy="235" r="3" fill="#00d4ff" opacity="0.6" />
-      <Circle cx="250" cy="235" r="3" fill="#00d4ff" opacity="0.6" />
+      {/* Secondary layer */}
+      {[22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map((angle, index) => {
+        const rad = (angle * Math.PI) / 180;
+        const x1 = 200 + Math.cos(rad) * 40;
+        const y1 = 100 + Math.sin(rad) * 40;
+        const x2 = 200 + Math.cos(rad) * 100;
+        const y2 = 100 + Math.sin(rad) * 70;
+        
+        return (
+          <G key={`secondary-${index}`}>
+            <Path
+              d={`M ${x1} ${y1} Q ${200 + Math.cos(rad) * 70} ${100 + Math.sin(rad) * 55} ${x2} ${y2}`}
+              stroke="#00d4ff"
+              strokeWidth="1.5"
+              fill="none"
+              opacity="0.3"
+            />
+            <Circle cx={x2} cy={y2} r="2" fill="#00d4ff" opacity="0.5" />
+          </G>
+        );
+      })}
     </Svg>
   );
 };
