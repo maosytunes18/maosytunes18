@@ -24,6 +24,22 @@ export const authAPI = {
     const response = await api.get(`/auth/me?user_id=${userId}`);
     return response.data;
   },
+  verifyEmail: async (email: string, code: string) => {
+    const response = await api.post(`/auth/verify?email=${encodeURIComponent(email)}&code=${code}`);
+    return response.data;
+  },
+  resendVerification: async (email: string) => {
+    const response = await api.post(`/auth/resend-verification?email=${encodeURIComponent(email)}`);
+    return response.data;
+  },
+  forgotPassword: async (email: string) => {
+    const response = await api.post(`/auth/forgot-password?email=${encodeURIComponent(email)}`);
+    return response.data;
+  },
+  resetPassword: async (email: string, code: string, newPassword: string) => {
+    const response = await api.post(`/auth/reset-password?email=${encodeURIComponent(email)}&code=${code}&new_password=${encodeURIComponent(newPassword)}`);
+    return response.data;
+  },
 };
 
 // Users API

@@ -23,6 +23,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showHints, setShowHints] = useState(false);
   const [slideAnim] = useState(new Animated.Value(1000));
 
   React.useEffect(() => {
@@ -78,6 +79,50 @@ export default function LoginScreen() {
               <Text style={styles.subtitle}>Log in to GCTU Connect</Text>
             </View>
 
+            {/* Login Hints Toggle */}
+            <TouchableOpacity
+              style={styles.hintsToggle}
+              onPress={() => setShowHints(!showHints)}
+            >
+              <MaterialIcons name="help-outline" size={18} color="#3b82f6" />
+              <Text style={styles.hintsToggleText}>Need help logging in?</Text>
+              <MaterialIcons
+                name={showHints ? 'expand-less' : 'expand-more'}
+                size={20}
+                color="#3b82f6"
+              />
+            </TouchableOpacity>
+
+            {/* Collapsible Hints */}
+            {showHints && (
+              <View style={styles.hintsContainer}>
+                <View style={styles.hintItem}>
+                  <MaterialIcons name="email" size={16} color="#3b82f6" />
+                  <Text style={styles.hintText}>
+                    Use your GCTU email: @live.gctu.edu.gh or @gctu.edu.gh
+                  </Text>
+                </View>
+                <View style={styles.hintItem}>
+                  <MaterialIcons name="lock" size={16} color="#3b82f6" />
+                  <Text style={styles.hintText}>
+                    Password must be at least 6 characters
+                  </Text>
+                </View>
+                <View style={styles.hintItem}>
+                  <MaterialIcons name="person-add" size={16} color="#3b82f6" />
+                  <Text style={styles.hintText}>
+                    New here? Create an account first by tapping "Sign Up"
+                  </Text>
+                </View>
+                <View style={styles.hintItem}>
+                  <MaterialIcons name="verified-user" size={16} color="#3b82f6" />
+                  <Text style={styles.hintText}>
+                    Make sure your email is verified before logging in
+                  </Text>
+                </View>
+              </View>
+            )}
+
             <View style={styles.form}>
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Email Address</Text>
@@ -85,7 +130,7 @@ export default function LoginScreen() {
                   <MaterialIcons name="email" size={20} color="#3b82f6" style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
-                    placeholder="Enter your email"
+                    placeholder="yourname@live.gctu.edu.gh"
                     value={email}
                     onChangeText={setEmail}
                     keyboardType="email-address"
@@ -120,7 +165,10 @@ export default function LoginScreen() {
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.forgotPassword}>
+              <TouchableOpacity
+                style={styles.forgotPassword}
+                onPress={() => router.push('/auth/forgotPassword')}
+              >
                 <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
               </TouchableOpacity>
 
@@ -199,7 +247,7 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: 24,
   },
   iconContainer: {
     width: 80,
@@ -221,6 +269,39 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 16,
     color: '#94a3b8',
+  },
+  hintsToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 16,
+    paddingVertical: 8,
+  },
+  hintsToggleText: {
+    color: '#3b82f6',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  hintsContainer: {
+    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(59, 130, 246, 0.2)',
+    gap: 12,
+  },
+  hintItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  hintText: {
+    flex: 1,
+    color: '#94a3b8',
+    fontSize: 13,
+    lineHeight: 18,
   },
   form: {
     width: '100%',
