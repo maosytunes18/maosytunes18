@@ -42,6 +42,18 @@ export default function RegisterScreen() {
       return;
     }
 
+    // Validate GCTU email domain
+    const emailLower = email.toLowerCase().trim();
+    const isValidGCTUEmail = emailLower.endsWith('@live.gctu.edu.gh') || emailLower.endsWith('@gctu.edu.gh');
+    
+    if (!isValidGCTUEmail) {
+      Alert.alert(
+        'Invalid Email', 
+        'Please use your GCTU email address (@live.gctu.edu.gh or @gctu.edu.gh)'
+      );
+      return;
+    }
+
     if (password !== confirmPassword) {
       Alert.alert('Error', 'Passwords do not match');
       return;
