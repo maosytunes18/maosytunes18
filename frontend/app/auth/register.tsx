@@ -124,7 +124,7 @@ export default function RegisterScreen() {
                   <MaterialIcons name="email" size={20} color="#3b82f6" style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
-                    placeholder="Enter your email"
+                    placeholder="yourname@gctu.edu.gh"
                     value={email}
                     onChangeText={setEmail}
                     keyboardType="email-address"
@@ -132,6 +132,9 @@ export default function RegisterScreen() {
                     placeholderTextColor="#64748b"
                   />
                 </View>
+                <Text style={[styles.helperText, { color: '#64748b' }]}>
+                  Use your GCTU email (@gctu.edu.gh or @live.gctu.edu.gh)
+                </Text>
               </View>
 
               <View style={styles.inputGroup}>
