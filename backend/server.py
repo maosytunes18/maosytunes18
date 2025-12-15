@@ -191,15 +191,26 @@ class AIAcademicHelpRequest(BaseModel):
 
 @api_router.post("/auth/register", response_model=UserResponse)
 async def register(user_data: UserRegister):
+    # Validate GCTU email domain
+    email_lower = user_data.email.lower().strip()
+    valid_domains = ['@live.gctu.edu.gh', '@gctu.edu.gh']
+    is_valid_email = any(email_lower.endswith(domain) for domain in valid_domains)
+    
+    if not is_valid_email:
+        raise HTTPException(
+            status_code=400, 
+            detail="Please use your GCTU email address (@live.gctu.edu.gh or @gctu.edu.gh)"
+        )
+    
     # Check if user exists
-    existing_user = await db.users.find_one({"email": user_data.email})
+    existing_user = await db.users.find_one({"email": email_lower})
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     
     # Create user
     user = User(
         name=user_data.name,
-        email=user_data.email,
+        email=email_lower,
         password_hash=pwd_context.hash(user_data.password),
         bio=user_data.bio
     )
