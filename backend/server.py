@@ -52,6 +52,11 @@ class User(BaseModel):
     password_hash: str
     bio: str = ""
     avatar_base64: Optional[str] = None
+    is_verified: bool = False
+    verification_code: Optional[str] = None
+    verification_code_expires: Optional[datetime] = None
+    reset_code: Optional[str] = None
+    reset_code_expires: Optional[datetime] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class UserResponse(BaseModel):
