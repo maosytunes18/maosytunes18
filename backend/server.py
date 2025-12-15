@@ -34,6 +34,34 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 # Emergent LLM Key
 EMERGENT_LLM_KEY = "sk-emergent-37fF78771F65d784cC"
 
+# ============ Helper Functions ============
+
+def generate_code(length=6):
+    """Generate a random numeric code"""
+    return ''.join(random.choices(string.digits, k=length))
+
+def send_verification_email(email: str, code: str):
+    """
+    Simulate sending verification email
+    In production, integrate with email service (SendGrid, AWS SES, etc.)
+    """
+    logger.info(f"📧 Verification email sent to {email}")
+    logger.info(f"🔑 Verification code: {code}")
+    logger.info(f"This code will expire in 15 minutes")
+    # In production: Send actual email here
+    return True
+
+def send_reset_email(email: str, code: str):
+    """
+    Simulate sending password reset email
+    In production, integrate with email service
+    """
+    logger.info(f"📧 Password reset email sent to {email}")
+    logger.info(f"🔑 Reset code: {code}")
+    logger.info(f"This code will expire in 15 minutes")
+    # In production: Send actual email here
+    return True
+
 # ============ Models ============
 
 # Auth Models
