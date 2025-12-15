@@ -5,407 +5,299 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Modal,
-  TextInput,
-  Alert,
   ActivityIndicator,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { academicAPI } from '../../utils/api';
-import { format } from 'date-fns';
 
-export default function AcademicScreen() {
+const { width } = Dimensions.get('window');
+
+export default function AcademicHubScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('timetable');
-  const [timetable, setTimetable] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [assignments, setAssignments] = useState([]);
-  const [slides, setSlides] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [modalType, setModalType] = useState('timetable');
+  const [timetable, setTimetable] = useState([]);
 
-  // Form states
-  const [day, setDay] = useState('');
-  const [time, setTime] = useState('');
-  const [course, setCourse] = useState('');
-  const [room, setRoom] = useState('');
-  const [instructor, setInstructor] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [dueDate, setDueDate] = useState('');
+  const quickActions = [
+    { id: '1', icon: 'upload', label: 'Upload', color: '#007AFF' },
+    { id: '2', icon: 'slideshow', label: 'Slides', color: '#9C40DE' },
+    { id: '3', icon: 'school', label: 'Portal', color: '#2ECC71' },
+    { id: '4', icon: 'group', label: 'Groups', color: '#E67E22' },
+  ];
+
+  const scheduleData = [
+    {
+      id: '1',
+      title: 'Mobile App Dev',
+      room: 'Room 14B • Main Block',
+      time: '09:00 AM - 10:30 AM',
+      isNow: true,
+      bgColor: '#1e3a5f',
+    },
+    {
+      id: '2',
+      title: 'Linear Algebra',
+      room: 'Room 3A • Science',
+      time: '11:00 AM - 12:30',
+      isNow: false,
+      bgColor: '#2d4a3e',
+    },
+  ];
+
+  const assignmentsData = [
+    {
+      id: '1',
+      title: 'UI Design Project',
+      course: 'Interaction Design • CS-304',
+      progress: 75,
+      dueLabel: 'TODAY',
+      dueColor: '#E67E22',
+      icon: 'brush',
+      iconColor: '#E67E22',
+      buttonLabel: 'Submit',
+    },
+    {
+      id: '2',
+      title: 'Database Quiz',
+      course: 'DB Mgmt • CS-202',
+      progress: 0,
+      dueLabel: 'FRI, 24 OCT',
+      dueColor: '#666',
+      icon: 'storage',
+      iconColor: '#007AFF',
+      buttonLabel: 'Start',
+      notStarted: true,
+    },
+  ];
+
+  const recommendations = [
+    {
+      id: '1',
+      title: 'Review: Mobile Architectures',
+      description: 'Prepare for next class with these...',
+      icon: 'download',
+      bgColor: '#1e3a5f',
+    },
+    {
+      id: '2',
+      title: 'Library: New Arrivals',
+      description: 'New AI textbooks available now.',
+      icon: 'arrow-forward',
+      bgColor: '#2d4a3e',
+    },
+  ];
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
+  };
 
   useEffect(() => {
     loadData();
-  }, [activeTab]);
+  }, []);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      if (activeTab === 'timetable') {
-        const data = await academicAPI.getTimetable(user.id);
-        setTimetable(data);
-      } else if (activeTab === 'assignments') {
-        const data = await academicAPI.getAssignments(user.id);
-        setAssignments(data);
-      } else {
-        const data = await academicAPI.getSlides(user.id);
-        setSlides(data);
-      }
+      const assignmentsData = await academicAPI.getAssignments(user.id);
+      const timetableData = await academicAPI.getTimetable(user.id);
+      setAssignments(assignmentsData);
+      setTimetable(timetableData);
     } catch (error) {
-      console.error('Error loading data:', error);
+      console.error('Error loading academic data:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAdd = async () => {
-    try {
-      if (modalType === 'timetable') {
-        if (!day || !time || !course || !room) {
-          Alert.alert('Error', 'Please fill in all required fields');
-          return;
-        }
-        await academicAPI.createTimetableEntry(user.id, {
-          day,
-          time,
-          course,
-          room,
-          instructor,
-        });
-      } else if (modalType === 'assignment') {
-        if (!title || !description || !dueDate) {
-          Alert.alert('Error', 'Please fill in all required fields');
-          return;
-        }
-        await academicAPI.createAssignment(user.id, {
-          title,
-          description,
-          due_date: dueDate,
-        });
-      }
-
-      resetForm();
-      setShowAddModal(false);
-      await loadData();
-      Alert.alert('Success', 'Item added successfully!');
-    } catch (error) {
-      console.error('Error adding item:', error);
-      Alert.alert('Error', 'Failed to add item');
-    }
-  };
-
-  const resetForm = () => {
-    setDay('');
-    setTime('');
-    setCourse('');
-    setRoom('');
-    setInstructor('');
-    setTitle('');
-    setDescription('');
-    setDueDate('');
-  };
-
-  const openAddModal = (type: string) => {
-    setModalType(type);
-    resetForm();
-    setShowAddModal(true);
-  };
-
-  const renderTimetable = () => {
-    const daysOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-    const grouped = timetable.reduce((acc, entry) => {
-      if (!acc[entry.day]) acc[entry.day] = [];
-      acc[entry.day].push(entry);
-      return acc;
-    }, {});
-
-    return daysOrder.map(day => {
-      const entries = grouped[day] || [];
-      return (
-        <View key={day} style={[styles.daySection, { backgroundColor: colors.card }]}>
-          <Text style={[styles.dayTitle, { color: colors.text }]}>{day}</Text>
-          {entries.length === 0 ? (
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No classes</Text>
-          ) : (
-            entries.map(entry => (
-              <View key={entry.id} style={[styles.entryCard, { borderLeftColor: colors.primary }]}>
-                <Text style={[styles.entryTime, { color: colors.primary }]}>{entry.time}</Text>
-                <Text style={[styles.entryCourse, { color: colors.text }]}>{entry.course}</Text>
-                <Text style={[styles.entryDetails, { color: colors.textSecondary }]}>
-                  Room: {entry.room}
-                </Text>
-                {entry.instructor && (
-                  <Text style={[styles.entryDetails, { color: colors.textSecondary }]}>
-                    {entry.instructor}
-                  </Text>
-                )}
-              </View>
-            ))
-          )}
-        </View>
-      );
-    });
-  };
-
-  const renderAssignments = () => {
-    return assignments.map(assignment => (
-      <View key={assignment.id} style={[styles.assignmentCard, { backgroundColor: colors.card }]}>
-        <View style={styles.assignmentHeader}>
-          <Text style={[styles.assignmentTitle, { color: colors.text }]}>{assignment.title}</Text>
-          <View
-            style={[
-              styles.statusBadge,
-              {
-                backgroundColor:
-                  assignment.status === 'completed'
-                    ? colors.success + '20'
-                    : colors.warning + '20',
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.statusText,
-                {
-                  color:
-                    assignment.status === 'completed' ? colors.success : colors.warning,
-                },
-              ]}
-            >
-              {assignment.status}
-            </Text>
-          </View>
-        </View>
-        <Text style={[styles.assignmentDesc, { color: colors.textSecondary }]}>
-          {assignment.description}
-        </Text>
-        <View style={styles.assignmentFooter}>
-          <MaterialIcons name="event" size={16} color={colors.textSecondary} />
-          <Text style={[styles.dueDate, { color: colors.textSecondary }]}>
-            Due: {assignment.due_date}
-          </Text>
-        </View>
-      </View>
-    ));
-  };
-
-  const renderSlides = () => {
-    return slides.map(slide => (
-      <TouchableOpacity
-        key={slide.id}
-        style={[styles.slideCard, { backgroundColor: colors.card }]}
-      >
-        <MaterialIcons name="insert-drive-file" size={40} color={colors.primary} />
-        <View style={styles.slideInfo}>
-          <Text style={[styles.slideTitle, { color: colors.text }]}>{slide.title}</Text>
-          <Text style={[styles.slideCourse, { color: colors.textSecondary }]}>{slide.course}</Text>
-          <Text style={[styles.slideDate, { color: colors.textSecondary }]}>
-            {format(new Date(slide.created_at), 'MMM d, yyyy')}
-          </Text>
-        </View>
-        <MaterialIcons name="download" size={24} color={colors.primary} />
-      </TouchableOpacity>
-    ));
-  };
-
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Academic Hub</Text>
-      </View>
-
-      <View style={[styles.tabs, { backgroundColor: colors.card }]}>
-        <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === 'timetable' && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
-          ]}
-          onPress={() => setActiveTab('timetable')}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: activeTab === 'timetable' ? colors.primary : colors.textSecondary },
-            ]}
-          >
-            Timetable
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === 'assignments' && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
-          ]}
-          onPress={() => setActiveTab('assignments')}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: activeTab === 'assignments' ? colors.primary : colors.textSecondary },
-            ]}
-          >
-            Assignments
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === 'slides' && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
-          ]}
-          onPress={() => setActiveTab('slides')}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: activeTab === 'slides' ? colors.primary : colors.textSecondary },
-            ]}
-          >
-            Slides
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+      {/* Header */}
+      <View style={[styles.header, { backgroundColor: colors.background }]}>
+        <View style={styles.headerLeft}>
+          <View style={[styles.headerAvatar, { backgroundColor: colors.primary }]}>
+            <MaterialIcons name="person" size={20} color="#fff" />
+          </View>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Academic Hub</Text>
         </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.content}>
-          {activeTab === 'timetable' && renderTimetable()}
-          {activeTab === 'assignments' && (
-            assignments.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <MaterialIcons name="assignment" size={64} color={colors.textSecondary} />
-                <Text style={[styles.emptyMessage, { color: colors.textSecondary }]}>
-                  No assignments yet
-                </Text>
-              </View>
-            ) : (
-              renderAssignments()
-            )
-          )}
-          {activeTab === 'slides' && (
-            slides.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <MaterialIcons name="note" size={64} color={colors.textSecondary} />
-                <Text style={[styles.emptyMessage, { color: colors.textSecondary }]}>
-                  No slides yet
-                </Text>
-              </View>
-            ) : (
-              renderSlides()
-            )
-          )}
-        </ScrollView>
-      )}
-
-      <TouchableOpacity
-        style={[styles.fab, { backgroundColor: colors.primary }]}
-        onPress={() => openAddModal(activeTab)}
-      >
-        <MaterialIcons name="add" size={28} color="#fff" />
-      </TouchableOpacity>
-
-      <Modal
-        visible={showAddModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowAddModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>
-                Add {modalType === 'timetable' ? 'Class' : modalType === 'assignment' ? 'Assignment' : 'Slide'}
-              </Text>
-              <TouchableOpacity onPress={() => setShowAddModal(false)}>
-                <MaterialIcons name="close" size={24} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={styles.modalForm}>
-              {modalType === 'timetable' && (
-                <>
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                    placeholder="Day (e.g., Monday)"
-                    placeholderTextColor={colors.textSecondary}
-                    value={day}
-                    onChangeText={setDay}
-                  />
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                    placeholder="Time (e.g., 09:00-11:00)"
-                    placeholderTextColor={colors.textSecondary}
-                    value={time}
-                    onChangeText={setTime}
-                  />
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                    placeholder="Course Name"
-                    placeholderTextColor={colors.textSecondary}
-                    value={course}
-                    onChangeText={setCourse}
-                  />
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                    placeholder="Room Number"
-                    placeholderTextColor={colors.textSecondary}
-                    value={room}
-                    onChangeText={setRoom}
-                  />
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                    placeholder="Instructor (Optional)"
-                    placeholderTextColor={colors.textSecondary}
-                    value={instructor}
-                    onChangeText={setInstructor}
-                  />
-                </>
-              )}
-
-              {modalType === 'assignment' && (
-                <>
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                    placeholder="Assignment Title"
-                    placeholderTextColor={colors.textSecondary}
-                    value={title}
-                    onChangeText={setTitle}
-                  />
-                  <TextInput
-                    style={[styles.input, styles.textArea, { color: colors.text, borderColor: colors.border }]}
-                    placeholder="Description"
-                    placeholderTextColor={colors.textSecondary}
-                    value={description}
-                    onChangeText={setDescription}
-                    multiline
-                    numberOfLines={4}
-                  />
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                    placeholder="Due Date (e.g., 2025-01-15)"
-                    placeholderTextColor={colors.textSecondary}
-                    value={dueDate}
-                    onChangeText={setDueDate}
-                  />
-                </>
-              )}
-            </ScrollView>
-
-            <TouchableOpacity
-              style={[styles.addButton, { backgroundColor: colors.primary }]}
-              onPress={handleAdd}
-            >
-              <Text style={styles.addButtonText}>Add</Text>
-            </TouchableOpacity>
+        <View style={styles.headerRight}>
+          <TouchableOpacity style={styles.headerIcon}>
+            <MaterialIcons name="search" size={22} color={colors.text} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerIcon}>
+            <MaterialIcons name="notifications-none" size={22} color={colors.text} />
+            <View style={styles.notificationDot} />
+          </TouchableOpacity>
+          <View style={styles.aiActiveBadge}>
+            <MaterialIcons name="auto-awesome" size={14} color="#007AFF" />
+            <Text style={styles.aiActiveText}>AI Active</Text>
           </View>
         </View>
-      </Modal>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Daily Insight Hero Section */}
+        <LinearGradient
+          colors={['#1e3a8a', '#3b5998', '#1e3a8a']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.dailyInsightSection}
+        >
+          <View style={styles.insightBadge}>
+            <Text style={styles.insightBadgeText}>DAILY INSIGHT</Text>
+          </View>
+          <Text style={styles.greetingText}>
+            {getGreeting()}, {user?.name?.split(' ')[0] || 'Alex'}
+          </Text>
+          <Text style={styles.insightText}>
+            You have <Text style={styles.highlightText}>2 assignments</Text> due tomorrow.
+          </Text>
+          <Text style={styles.insightText}>
+            <Text style={styles.highlightText}>Systems Analysis</Text> starts in{' '}
+            <Text style={styles.highlightText}>30 mins</Text> in{' '}
+            <Text style={styles.highlightText}>Room 14B</Text>.
+          </Text>
+        </LinearGradient>
+
+        {/* Quick Actions */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
+          <View style={styles.quickActionsGrid}>
+            {quickActions.map((action) => (
+              <TouchableOpacity
+                key={action.id}
+                style={[styles.quickActionCard, { backgroundColor: colors.card }]}
+              >
+                <MaterialIcons name={action.icon} size={28} color={action.color} />
+                <Text style={[styles.quickActionLabel, { color: colors.text }]}>
+                  {action.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* Today's Schedule */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Today's Schedule</Text>
+            <TouchableOpacity>
+              <Text style={[styles.seeAllText, { color: '#007AFF' }]}>See All</Text>
+            </TouchableOpacity>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scheduleScroll}>
+            {scheduleData.map((schedule) => (
+              <View
+                key={schedule.id}
+                style={[styles.scheduleCard, { backgroundColor: schedule.bgColor }]}
+              >
+                {schedule.isNow && (
+                  <View style={styles.nowBadge}>
+                    <Text style={styles.nowBadgeText}>NOW</Text>
+                  </View>
+                )}
+                <View style={styles.scheduleImagePlaceholder}>
+                  <MaterialIcons name="laptop" size={48} color="rgba(255,255,255,0.6)" />
+                </View>
+                <Text style={styles.scheduleRoom}>{schedule.room}</Text>
+                <Text style={styles.scheduleTitle}>{schedule.title}</Text>
+                <Text style={styles.scheduleTime}>{schedule.time}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* Pending Assignments */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Pending Assignments</Text>
+            <View style={styles.dueBadge}>
+              <Text style={styles.dueBadgeText}>2 Due</Text>
+            </View>
+          </View>
+          {assignmentsData.map((assignment) => (
+            <View key={assignment.id} style={[styles.assignmentCard, { backgroundColor: colors.card }]}>
+              <View style={styles.assignmentHeader}>
+                <View style={[styles.assignmentIconContainer, { backgroundColor: assignment.iconColor + '20' }]}>
+                  <MaterialIcons name={assignment.icon} size={28} color={assignment.iconColor} />
+                </View>
+                <View style={styles.assignmentInfo}>
+                  <Text style={[styles.assignmentTitle, { color: colors.text }]}>
+                    {assignment.title}
+                  </Text>
+                  <Text style={[styles.assignmentCourse, { color: colors.textSecondary }]}>
+                    {assignment.course}
+                  </Text>
+                  {assignment.notStarted ? (
+                    <Text style={[styles.notStartedText, { color: colors.textSecondary }]}>
+                      Not Started
+                    </Text>
+                  ) : (
+                    <>
+                      <View style={styles.progressBarContainer}>
+                        <View style={[styles.progressBar, { width: `${assignment.progress}%` }]} />
+                      </View>
+                      <Text style={[styles.progressText, { color: colors.textSecondary }]}>
+                        {assignment.progress}% Complete
+                      </Text>
+                    </>
+                  )}
+                </View>
+              </View>
+              <View style={styles.assignmentFooter}>
+                <View style={[styles.dueLabelBadge, { backgroundColor: assignment.dueColor + '30' }]}>
+                  <Text style={[styles.dueLabelText, { color: assignment.dueColor }]}>
+                    {assignment.dueLabel}
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.actionButton}>
+                  <Text style={styles.actionButtonText}>{assignment.buttonLabel}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Recommended For You */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.recommendedHeader}>
+              <MaterialIcons name="auto-awesome" size={20} color="#007AFF" />
+              <Text style={[styles.sectionTitle, { color: colors.text, marginLeft: 8 }]}>
+                Recommended For You
+              </Text>
+            </View>
+          </View>
+          {recommendations.map((rec) => (
+            <View key={rec.id} style={[styles.recommendationCard, { backgroundColor: colors.card }]}>
+              <View style={[styles.recommendationImage, { backgroundColor: rec.bgColor }]}>
+                <MaterialIcons name="code" size={48} color="rgba(255,255,255,0.6)" />
+              </View>
+              <View style={styles.recommendationContent}>
+                <Text style={[styles.recommendationTitle, { color: colors.text }]}>
+                  {rec.title}
+                </Text>
+                <Text style={[styles.recommendationDescription, { color: colors.textSecondary }]}>
+                  {rec.description}
+                </Text>
+              </View>
+              <TouchableOpacity style={styles.recommendationIcon}>
+                <MaterialIcons name={rec.icon} size={20} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+
+        <View style={{ height: 100 }} />
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -415,208 +307,305 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  headerAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
   },
-  tabs: {
+  headerRight: {
     flexDirection: 'row',
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 16,
     alignItems: 'center',
+    gap: 12,
   },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  content: {
-    padding: 16,
-  },
-  loadingContainer: {
-    flex: 1,
+  headerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
+    position: 'relative',
   },
-  daySection: {
-    marginBottom: 16,
-    borderRadius: 12,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+  notificationDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#ef4444',
+    position: 'absolute',
+    top: 6,
+    right: 6,
   },
-  dayTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 12,
+  aiActiveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0, 122, 255, 0.15)',
   },
-  emptyText: {
-    fontSize: 14,
-    fontStyle: 'italic',
-  },
-  entryCard: {
-    borderLeftWidth: 4,
-    paddingLeft: 12,
-    paddingVertical: 8,
-    marginBottom: 12,
-  },
-  entryTime: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  entryCourse: {
-    fontSize: 16,
+  aiActiveText: {
+    color: '#007AFF',
+    fontSize: 12,
     fontWeight: '600',
-    marginBottom: 4,
   },
-  entryDetails: {
-    fontSize: 14,
+  dailyInsightSection: {
+    marginHorizontal: 16,
+    marginVertical: 16,
+    borderRadius: 20,
+    padding: 24,
+    position: 'relative',
+    overflow: 'hidden',
   },
-  assignmentCard: {
+  insightBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
     marginBottom: 16,
-    borderRadius: 12,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
   },
-  assignmentHeader: {
+  insightBadgeText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: 'bold',
+    letterSpacing: 1,
+  },
+  greetingText: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 12,
+  },
+  insightText: {
+    fontSize: 15,
+    color: '#fff',
+    marginBottom: 8,
+    lineHeight: 22,
+  },
+  highlightText: {
+    color: '#60a5fa',
+    fontWeight: '600',
+  },
+  section: {
+    paddingHorizontal: 16,
+    marginBottom: 24,
+  },
+  sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  seeAllText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  quickActionsGrid: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  quickActionCard: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 12,
+  },
+  quickActionLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+    marginTop: 8,
+  },
+  scheduleScroll: {
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+  },
+  scheduleCard: {
+    width: width * 0.7,
+    borderRadius: 16,
+    padding: 16,
+    marginRight: 12,
+    position: 'relative',
+  },
+  nowBadge: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  nowBadgeText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
+  scheduleImagePlaceholder: {
+    width: '100%',
+    height: 120,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  scheduleRoom: {
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.7)',
     marginBottom: 8,
+  },
+  scheduleTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 8,
+  },
+  scheduleTime: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.8)',
+  },
+  dueBadge: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  dueBadgeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  assignmentCard: {
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+  },
+  assignmentHeader: {
+    flexDirection: 'row',
+    marginBottom: 16,
+  },
+  assignmentIconContainer: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  assignmentInfo: {
+    flex: 1,
   },
   assignmentTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    flex: 1,
+    marginBottom: 4,
   },
-  statusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  assignmentDesc: {
-    fontSize: 14,
+  assignmentCourse: {
+    fontSize: 13,
     marginBottom: 8,
+  },
+  progressBarContainer: {
+    height: 6,
+    backgroundColor: 'rgba(0, 122, 255, 0.2)',
+    borderRadius: 3,
+    marginBottom: 6,
+  },
+  progressBar: {
+    height: '100%',
+    backgroundColor: '#007AFF',
+    borderRadius: 3,
+  },
+  progressText: {
+    fontSize: 12,
+  },
+  notStartedText: {
+    fontSize: 13,
   },
   assignmentFooter: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 6,
   },
-  dueDate: {
+  dueLabelBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  dueLabelText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
+  actionButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  actionButtonText: {
+    color: '#fff',
     fontSize: 14,
+    fontWeight: 'bold',
   },
-  slideCard: {
+  recommendedHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  recommendationCard: {
+    flexDirection: 'row',
+    borderRadius: 16,
     padding: 16,
     marginBottom: 12,
+    alignItems: 'center',
+  },
+  recommendationImage: {
+    width: 60,
+    height: 60,
     borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
   },
-  slideInfo: {
+  recommendationContent: {
     flex: 1,
-    marginLeft: 16,
   },
-  slideTitle: {
-    fontSize: 16,
+  recommendationTitle: {
+    fontSize: 15,
     fontWeight: 'bold',
     marginBottom: 4,
   },
-  slideCourse: {
-    fontSize: 14,
-    marginBottom: 2,
+  recommendationDescription: {
+    fontSize: 13,
   },
-  slideDate: {
-    fontSize: 12,
-  },
-  fab: {
-    position: 'absolute',
-    right: 16,
-    bottom: 80,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+  recommendationIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    maxHeight: '80%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  modalForm: {
-    marginBottom: 16,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    marginBottom: 12,
-  },
-  textArea: {
-    minHeight: 100,
-    textAlignVertical: 'top',
-  },
-  addButton: {
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  addButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    padding: 48,
-  },
-  emptyMessage: {
-    fontSize: 16,
-    marginTop: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
 });
