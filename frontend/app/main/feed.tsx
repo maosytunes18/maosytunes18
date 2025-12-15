@@ -11,6 +11,7 @@ import {
   Alert,
   ActivityIndicator,
   Modal,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons, Ionicons } from '@expo/vector-icons';
@@ -29,6 +30,13 @@ export default function FeedScreen() {
   const [postContent, setPostContent] = useState('');
   const [posting, setPosting] = useState(false);
   const [aiSuggesting, setAiSuggesting] = useState(false);
+
+  const quickActions = [
+    { id: '1', label: "Today's Schedule", icon: 'event' },
+    { id: '2', label: 'Mobile App Dev', icon: 'code' },
+    { id: '3', label: 'Linear Algebra', icon: 'functions' },
+    { id: '4', label: 'Database', icon: 'storage' },
+  ];
 
   useEffect(() => {
     loadPosts();
@@ -93,7 +101,6 @@ export default function FeedScreen() {
   const handleLikePost = async (postId: string) => {
     try {
       await postsAPI.likePost(postId, user.id);
-      // Update local state
       setPosts(posts.map(post => {
         if (post.id === postId) {
           const likes = post.likes || [];
@@ -111,6 +118,13 @@ export default function FeedScreen() {
       console.error('Error liking post:', error);
     }
   };
+
+  const renderQuickAction = ({ item }) => (
+    <TouchableOpacity style={[styles.quickActionItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <MaterialIcons name={item.icon} size={20} color={colors.primary} />
+      <Text style={[styles.quickActionText, { color: colors.text }]} numberOfLines={2}>{item.label}</Text>
+    </TouchableOpacity>
+  );
 
   const renderPost = ({ item }) => {
     const liked = item.likes?.includes(user.id);
@@ -142,7 +156,7 @@ export default function FeedScreen() {
               </Text>
             </View>
           </View>
-          {item.category && (
+          {item.category && item.category !== 'general' && (
             <View style={[styles.categoryBadge, { backgroundColor: colors.accent + '20' }]}>
               <Text style={[styles.categoryText, { color: colors.primary }]}>
                 {item.category}
@@ -188,6 +202,10 @@ export default function FeedScreen() {
           <TouchableOpacity style={styles.actionButton}>
             <Ionicons name="share-social-outline" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
+
+          <TouchableOpacity style={styles.actionButton}>
+            <Ionicons name="bookmark-outline" size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
         </View>
       </View>
     );
@@ -205,15 +223,48 @@ export default function FeedScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>GCTU Feed</Text>
-        <MaterialIcons name="notifications-none" size={24} color={colors.text} />
+      <View style={[styles.header, { backgroundColor: colors.background }]}>
+        <View>
+          <Text style={[styles.greeting, { color: colors.text }]}>
+            Good Morning, {user?.name?.split(' ')[0] || 'Alex'}.
+          </Text>
+        </View>
+        <View style={styles.headerIcons}>
+          <TouchableOpacity style={styles.headerIcon}>
+            <MaterialIcons name="search" size={24} color={colors.text} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerIcon}>
+            <MaterialIcons name="notifications-none" size={24} color={colors.text} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <FlatList
         data={posts}
         renderItem={renderPost}
         keyExtractor={item => item.id}
+        ListHeaderComponent={
+          <View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.quickActions}
+              contentContainerStyle={styles.quickActionsContent}
+            >
+              {quickActions.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.quickActionItem, { backgroundColor: colors.card, borderColor: colors.border }]}
+                >
+                  <MaterialIcons name={item.icon} size={20} color={colors.primary} />
+                  <Text style={[styles.quickActionText, { color: colors.text }]} numberOfLines={2}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        }
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -312,19 +363,52 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
   },
-  headerTitle: {
+  greeting: {
     fontSize: 20,
     fontWeight: 'bold',
   },
-  listContent: {
-    padding: 16,
+  headerIcons: {
+    flexDirection: 'row',
     gap: 16,
+  },
+  headerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quickActions: {
+    paddingHorizontal: 16,
+    marginVertical: 12,
+  },
+  quickActionsContent: {
+    gap: 12,
+  },
+  quickActionItem: {
+    width: 100,
+    height: 90,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+  quickActionText: {
+    fontSize: 11,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 100,
   },
   postCard: {
     borderRadius: 12,
     padding: 16,
+    marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
