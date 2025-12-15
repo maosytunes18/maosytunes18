@@ -174,7 +174,7 @@ export default function WelcomeScreen() {
           onPress={() => router.push('/auth/register')}
           activeOpacity={0.8}
         >
-          <Text style={styles.primaryButtonText}>Join the Network</Text>
+          <Text style={styles.primaryButtonText}>Join the Community</Text>
           <MaterialIcons name="arrow-forward" size={20} color="#fff" />
         </TouchableOpacity>
 
@@ -183,14 +183,8 @@ export default function WelcomeScreen() {
           onPress={() => router.push('/auth/login')}
           activeOpacity={0.8}
         >
-          <Text style={styles.secondaryButtonText}>Already a member? Log In</Text>
+          <Text style={styles.secondaryButtonText}>Already have an account? <Text style={{ fontWeight: 'bold' }}>Log In</Text></Text>
         </TouchableOpacity>
-
-        {/* Footer */}
-        <View style={styles.footer}>
-          <MaterialIcons name="verified-user" size={14} color="#6b7280" />
-          <Text style={styles.footerText}>Powered by GCTU IT Services</Text>
-        </View>
       </View>
     </View>
   );
