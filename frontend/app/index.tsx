@@ -95,59 +95,75 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header with Logo */}
+      {/* Header with Logo and AI Status */}
       <View style={styles.header}>
-        <View style={styles.logoContainer}>
-          <MaterialIcons name="school" size={32} color="#fff" />
-        </View>
-        <View style={styles.logoTextContainer}>
+        <View style={styles.logoRow}>
+          <View style={styles.logoContainer}>
+            <MaterialIcons name="school" size={28} color="#fff" />
+          </View>
           <Text style={styles.logoText}>
-            GCTU<Text style={styles.logoTextBlue}>.CONNECT</Text>
+            GCTU <Text style={styles.logoTextBlue}>Connect</Text>
           </Text>
+        </View>
+        
+        <View style={styles.aiStatus}>
+          <View style={styles.aiDot} />
+          <Text style={styles.aiText}>AI Online</Text>
         </View>
       </View>
 
       {/* Main Content Area */}
       <View style={styles.mainContent}>
-        {/* Graphic Container with Icons */}
-        <View style={styles.graphicContainer}>
-          {/* Left Icon - Checkmark */}
-          <View style={styles.leftIcon}>
-            <View style={styles.iconCircle}>
-              <Ionicons name="checkmark" size={28} color="#4ade80" />
-            </View>
-          </View>
-
-          {/* Center - 3D Pyramid */}
-          <View style={styles.pyramidContainer}>
-            <WireframePyramid />
-          </View>
-
-          {/* Right Icon - Graduation Cap */}
-          <View style={styles.rightIcon}>
-            <MaterialIcons name="school" size={32} color="#3b82f6" />
+        {/* Neural Network Visualization Container */}
+        <View style={styles.visualContainer}>
+          <View style={styles.deviceFrame}>
+            <NeuralNetwork />
           </View>
         </View>
 
         {/* Title and Description */}
         <View style={styles.textContent}>
           <Text style={styles.mainTitle}>
-            Your Campus,{'\n'}
-            <Text style={styles.mainTitleBlue}>Intelligent</Text>
+            Your Campus.{'\n'}
+            <Text style={styles.mainTitleBlue}>Your AI.{'\n'}</Text>
+            Your Community.
           </Text>
           
           <Text style={styles.description}>
-            Experience the future of social networking with{'\n'}
-            AI-driven connections and personalized{'\n'}
-            academic support.
+            Manage assignments, ace your exams, and{'\n'}
+            meet your future co-founders all in one{'\n'}
+            place.
           </Text>
+        </View>
 
-          {/* Progress Dots */}
-          <View style={styles.progressDots}>
-            <View style={[styles.dot, styles.dotActive]} />
-            <View style={styles.dot} />
-            <View style={styles.dot} />
+        {/* Feature Cards */}
+        <View style={styles.featureCards}>
+          <View style={styles.featureCard}>
+            <View style={styles.featureImagePlaceholder}>
+              <MaterialIcons name="people" size={40} color="#3b82f6" />
+            </View>
+            <Text style={styles.featureTitle}>Connect with{'\n'}Peers</Text>
           </View>
+
+          <View style={styles.featureCard}>
+            <View style={styles.featureImagePlaceholder}>
+              <MaterialIcons name="bar-chart" size={40} color="#3b82f6" />
+            </View>
+            <Text style={styles.featureTitle}>Ace Your{'\n'}Exams</Text>
+          </View>
+
+          <View style={styles.featureCard}>
+            <View style={styles.featureImagePlaceholder}>
+              <MaterialIcons name="psychology" size={40} color="#00d4ff" />
+            </View>
+            <Text style={styles.featureTitle}>Powered by AI</Text>
+          </View>
+        </View>
+
+        {/* Progress Dots */}
+        <View style={styles.progressDots}>
+          <View style={[styles.dot, styles.dotActive]} />
+          <View style={styles.dot} />
         </View>
       </View>
 
