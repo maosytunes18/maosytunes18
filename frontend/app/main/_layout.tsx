@@ -84,6 +84,18 @@ export default function MainLayout() {
           href: null,
         }}
       />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="newPost"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   );
 }
