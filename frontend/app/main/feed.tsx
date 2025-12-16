@@ -319,7 +319,10 @@ export default function FeedScreen() {
       </ScrollView>
 
       {/* FAB */}
-      <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]}>
+      <TouchableOpacity
+        style={[styles.fab, { backgroundColor: colors.primary }]}
+        onPress={() => router.push('/main/newPost')}
+      >
         <MaterialIcons name="edit" size={24} color="#fff" />
       </TouchableOpacity>
     </SafeAreaView>
