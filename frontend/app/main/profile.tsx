@@ -209,6 +209,7 @@ export default function ProfileScreen() {
           <View style={styles.actionRow}>
             <TouchableOpacity
               style={[styles.editButton, { backgroundColor: colors.primary }]}
+              onPress={() => router.push('/main/editProfile')}
             >
               <Text style={styles.editButtonText}>Edit Profile</Text>
             </TouchableOpacity>
