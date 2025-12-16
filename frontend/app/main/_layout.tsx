@@ -78,6 +78,12 @@ export default function MainLayout() {
           href: null,
         }}
       />
+      <Tabs.Screen
+        name="editProfile"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   );
 }
