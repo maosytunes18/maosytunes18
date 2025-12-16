@@ -140,7 +140,7 @@ export default function FeedScreen() {
           <Text style={[styles.headerTitle, { color: colors.text }]}>GCTU</Text>
         </View>
         <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.headerIcon}>
+          <TouchableOpacity style={styles.headerIcon} onPress={() => router.push('/main/notifications')}>
             <MaterialIcons name="notifications-none" size={24} color={colors.text} />
             <View style={styles.notificationDot} />
           </TouchableOpacity>
