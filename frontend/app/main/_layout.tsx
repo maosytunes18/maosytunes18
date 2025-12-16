@@ -28,38 +28,38 @@ export default function MainLayout() {
       }}
     >
       <Tabs.Screen
-        name="home"
+        name="feed"
         options={{
-          title: 'Home',
+          title: 'Feed',
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="home" size={26} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="feed"
+        name="academic"
         options={{
-          title: 'Search',
+          title: 'Academic',
           tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="search" size={26} color={color} />
+            <MaterialIcons name="school" size={26} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="academic"
+        name="ai"
         options={{
-          title: 'Events',
+          title: 'AI Hub',
           tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="event" size={26} color={color} />
+            <MaterialIcons name="auto-awesome" size={26} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="chat"
         options={{
-          title: 'Inbox',
+          title: 'Chat',
           tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="mail-outline" size={26} color={color} />
+            <MaterialIcons name="chat-bubble-outline" size={26} color={color} />
           ),
         }}
       />
@@ -73,7 +73,7 @@ export default function MainLayout() {
         }}
       />
       <Tabs.Screen
-        name="ai"
+        name="home"
         options={{
           href: null,
         }}
