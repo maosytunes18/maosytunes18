@@ -166,7 +166,7 @@ export default function ProfileScreen() {
           <MaterialIcons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/main/settings')}>
           <MaterialIcons name="settings" size={24} color={colors.text} />
         </TouchableOpacity>
       </View>
