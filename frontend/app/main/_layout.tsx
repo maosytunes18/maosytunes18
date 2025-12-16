@@ -1,7 +1,8 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { MaterialIcons, Ionicons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../contexts/ThemeContext';
+import { View, Text, StyleSheet } from 'react-native';
 
 export default function MainLayout() {
   const { colors } = useTheme();
@@ -10,47 +11,55 @@ export default function MainLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarStyle: {
+          backgroundColor: colors.background,
+          borderTopColor: 'rgba(255, 255, 255, 0.1)',
+          borderTopWidth: 1,
+          height: 70,
+          paddingBottom: 10,
+          paddingTop: 10,
+        },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.border,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '500',
         },
       }}
     >
       <Tabs.Screen
+        name="home"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ color, size }) => (
+            <MaterialIcons name="home" size={26} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="feed"
         options={{
-          title: 'Feed',
+          title: 'Search',
           tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="home" size={size} color={color} />
+            <MaterialIcons name="search" size={26} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="academic"
         options={{
-          title: 'Academic',
+          title: 'Events',
           tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="school" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="ai"
-        options={{
-          title: 'AI Hub',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="smart-toy" size={size} color={color} />
+            <MaterialIcons name="event" size={26} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="chat"
         options={{
-          title: 'Chat',
+          title: 'Inbox',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="chatbubbles" size={size} color={color} />
+            <MaterialIcons name="mail-outline" size={26} color={color} />
           ),
         }}
       />
@@ -59,8 +68,14 @@ export default function MainLayout() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="person" size={size} color={color} />
+            <MaterialIcons name="person-outline" size={26} color={color} />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="ai"
+        options={{
+          href: null,
         }}
       />
     </Tabs>
